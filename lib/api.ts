@@ -52,6 +52,10 @@ export type ApiToken = {
   progressPct: number;
   graduationTargetFmt: string;
   lastPriceFmt: string;
+  lastTradeAt?: number | null;
+  lastBuyAt?: number | null;
+  lastTradeSide?: string | null;
+  lastTradeQuoteFmt?: string | null;
   /** DYOR-style human summary of remaining tokens + reserves / 20k target */
   curveSummary?: string;
   links?: {

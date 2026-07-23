@@ -27,7 +27,7 @@ declare global {
   }
 }
 
-type Filter = "all" | "live" | "graduated";
+type ViewMode = "all" | "live" | "graduated" | "newest" | "last_buy";
 
 export default function HomePage() {
   const [cfg, setCfg] = useState<ApiConfig | null>(null);
@@ -36,7 +36,7 @@ export default function HomePage() {
   const [activity, setActivity] = useState<ApiActivity[]>([]);
   const [market, setMarket] = useState<ApiMarket | null>(null);
   const [q, setQ] = useState("");
-  const [filter, setFilter] = useState<Filter>("all");
+  const [view, setView] = useState<ViewMode>("all");
   const [account, setAccount] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -49,9 +49,13 @@ export default function HomePage() {
 
   const load = useCallback(async () => {
     try {
+      // Keep list coordinated with live activity:
+      // newest / last_buy come from API sort; all/live/graduated filter client-side after newest base.
+      const sortParam =
+        view === "last_buy" ? "last_buy" : view === "newest" ? "newest" : "newest";
       const [c, t, s, a, m] = await Promise.all([
         apiGet<ApiConfig>("/api/config"),
-        apiGet<{ items: ApiToken[] }>("/api/tokens?limit=60"),
+        apiGet<{ items: ApiToken[] }>(`/api/tokens?limit=60&sort=${sortParam}`),
         apiGet<{ tokens: number; graduated: number; launched24h: number }>("/api/stats"),
         apiGet<{ items: ApiActivity[] }>("/api/activity?limit=40"),
         apiGet<ApiMarket>("/api/market"),
@@ -66,7 +70,7 @@ export default function HomePage() {
       setApiDown(true);
       setErr(e.message || String(e));
     }
-  }, []);
+  }, [view]);
 
   useEffect(() => {
     load();
@@ -74,10 +78,22 @@ export default function HomePage() {
     return () => clearInterval(id);
   }, [load]);
 
+  // When live activity updates, re-order last_buy view immediately for snappy coordination
+  const lastBuyRank = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const a of activity) {
+      if ((a.kind || "").toLowerCase() !== "buy" || !a.token) continue;
+      const key = a.token.toLowerCase();
+      const prev = map.get(key) || 0;
+      if (a.ts > prev) map.set(key, a.ts);
+    }
+    return map;
+  }, [activity]);
+
   const filtered = useMemo(() => {
-    return tokens.filter((t) => {
-      if (filter === "live" && t.graduated) return false;
-      if (filter === "graduated" && !t.graduated) return false;
+    let list = tokens.filter((t) => {
+      if (view === "live" && t.graduated) return false;
+      if (view === "graduated" && !t.graduated) return false;
       if (!q.trim()) return true;
       const s = q.trim().toLowerCase();
       return (
@@ -87,7 +103,25 @@ export default function HomePage() {
         t.curve.includes(s)
       );
     });
-  }, [tokens, filter, q]);
+
+    if (view === "newest") {
+      list = [...list].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    } else if (view === "last_buy") {
+      list = [...list].sort((a, b) => {
+        const ab =
+          lastBuyRank.get(a.address.toLowerCase()) ||
+          a.lastBuyAt ||
+          0;
+        const bb =
+          lastBuyRank.get(b.address.toLowerCase()) ||
+          b.lastBuyAt ||
+          0;
+        if (bb !== ab) return bb - ab;
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+    }
+    return list;
+  }, [tokens, view, q, lastBuyRank]);
 
   const qsym = quoteLabel(cfg);
   const gradTarget = cfg?.factoryMeta?.graduationTargetFmt || "20000";
@@ -290,14 +324,16 @@ export default function HomePage() {
           {(
             [
               ["all", "All"],
+              ["newest", "Newest"],
+              ["last_buy", "Last buy"],
               ["live", "On curve"],
               ["graduated", "Graduated"],
             ] as const
           ).map(([k, label]) => (
             <button
               key={k}
-              className={`chip ${filter === k ? "active" : ""}`}
-              onClick={() => setFilter(k)}
+              className={`chip ${view === k ? "active" : ""}`}
+              onClick={() => setView(k)}
             >
               {label}
             </button>
@@ -330,7 +366,13 @@ export default function HomePage() {
                 <span>
                   Raised <b>{fmtNum(t.realQuoteFmt, 2)}</b> / {fmtNum(t.graduationTargetFmt || gradTarget, 0)} {qsym}
                 </span>
-                <span>{timeAgo(t.createdAt)}</span>
+                <span>
+                  {view === "last_buy"
+                    ? t.lastBuyAt || lastBuyRank.get(t.address.toLowerCase())
+                      ? `buy ${timeAgo(t.lastBuyAt || lastBuyRank.get(t.address.toLowerCase()) || 0)}`
+                      : "no buys"
+                    : timeAgo(t.createdAt)}
+                </span>
               </div>
               <div className="bar" title={`${t.progressPct}%`}>
                 <i style={{ width: `${Math.min(100, t.progressPct || 0)}%` }} />
@@ -339,7 +381,9 @@ export default function HomePage() {
                 <span>
                   {t.graduated
                     ? "Graduated → DYOR"
-                    : `${fmtNum(t.availableForPurchaseFmt || t.realTokenFmt || 0, 0)} left on curve`}
+                    : t.lastTradeSide
+                      ? `Last ${t.lastTradeSide} ${fmtNum(t.lastTradeQuoteFmt || 0, 2)} ${qsym}`
+                      : `${fmtNum(t.availableForPurchaseFmt || t.realTokenFmt || 0, 0)} left on curve`}
                 </span>
                 <span className="mono">{shortAddr(t.address)}</span>
               </div>
