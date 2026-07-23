@@ -361,7 +361,7 @@ export default function TokenPage() {
             {err && <div className="err">{err}</div>}
 
             <p style={{ color: "var(--muted)", fontSize: ".78rem", marginTop: 14, lineHeight: 1.5 }}>
-              Slippage default ~3%. API quote: <code>{API_URL}</code>
+              Slippage default ~3%. API: <code>/api</code> (proxied)
             </p>
           </div>
         </div>

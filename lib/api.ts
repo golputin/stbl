@@ -1,8 +1,7 @@
 export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Stable Launchpad";
-// Production API default (override with NEXT_PUBLIC_API_URL on Vercel if needed)
-export const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://104.245.34.139:8787"
-).replace(/\/$/, "");
+// Empty = same-origin (recommended on Vercel; next.config.js rewrites /api/* → backend).
+// Override only if you call an external API directly from the browser.
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/$/, "");
 export const CHAIN_ID = Number(process.env.NEXT_PUBLIC_CHAIN_ID || 988);
 
 export const FACTORY_ABI = [

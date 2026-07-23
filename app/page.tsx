@@ -162,7 +162,7 @@ export default function HomePage() {
       setInitBuy("0");
       // nudge API indexer
       try {
-        await fetch(`${API_URL}/api/admin/sync`, { method: "POST" });
+        await fetch(`/api/admin/sync`, { method: "POST" });
       } catch {
         /* optional */
       }
@@ -188,7 +188,7 @@ export default function HomePage() {
           </div>
         </Link>
         <div className="nav-actions">
-          <a className="btn ghost sm" href={API_URL + "/api/health"} target="_blank" rel="noreferrer">
+          <a className="btn ghost sm" href="/api/health" target="_blank" rel="noreferrer">
             API
           </a>
           <button className="btn primary" onClick={connect}>
@@ -199,8 +199,8 @@ export default function HomePage() {
 
       {apiDown && (
         <div className="notice">
-          API is unreachable at <code>{API_URL}</code>. Set <code>NEXT_PUBLIC_API_URL</code> on Vercel
-          to your API server URL.
+          API is unreachable. The app calls <code>/api/*</code> on this site (proxied to the backend).
+          Check that the API server is running and <code>API_BACKEND_URL</code> is correct.
         </div>
       )}
 
@@ -332,7 +332,7 @@ export default function HomePage() {
       )}
 
       <footer className="footer">
-        <span>API: {API_URL}</span>
+        <span>API: /api (proxied)</span>
         <span>Graduate → DYOR V2 · LP locked</span>
       </footer>
     </div>
