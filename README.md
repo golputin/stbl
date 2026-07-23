@@ -1,36 +1,46 @@
-# Stable Launchpad — Vercel Frontend
+# Stable Launchpad (Vercel frontend)
 
-Upload **folder ini** ke Vercel (atau import Git repo yang isinya folder ini).
+Next.js UI for a DYOR-style memecoin launchpad on **Stable chain (988)**.
 
-## Env vars (Vercel → Settings → Environment Variables)
+- Trenches feed + search/filters
+- Create token (wallet)
+- Bonding-curve buy/sell
+- Progress to DYOR V2 graduation
 
-| Name | Example | Wajib |
-|------|---------|-------|
-| `NEXT_PUBLIC_API_URL` | `https://api.your-vps.com` atau `http://IP:8787` | **Ya** |
+## Environment variables
+
+Production defaults are committed in `.env.production`:
+
+```text
+NEXT_PUBLIC_API_URL=http://104.245.34.139:8787
+NEXT_PUBLIC_APP_NAME=Stable Launchpad
+NEXT_PUBLIC_CHAIN_ID=988
+```
+
+You can still override them in the Vercel dashboard if needed.
+
+| Name | Default | Required |
+|------|---------|----------|
+| `NEXT_PUBLIC_API_URL` | `http://104.245.34.139:8787` | yes (has default) |
 | `NEXT_PUBLIC_APP_NAME` | `Stable Launchpad` | optional |
 | `NEXT_PUBLIC_CHAIN_ID` | `988` | optional |
 
-> Tanpa `NEXT_PUBLIC_API_URL`, UI tidak bisa load trenches / quote.
+## Deploy on Vercel
 
-## Deploy cepat
+1. Import `golputin/stbl`
+2. Framework: **Next.js**
+3. Deploy (env defaults already in repo)
+4. Optional: set HTTPS API URL later when available
 
-### Opsi A — Vercel CLI
+## Local dev
+
 ```bash
-npm i -g vercel
-cd vercel-frontend
-vercel
-# set env NEXT_PUBLIC_API_URL
-vercel --prod
+cp .env.example .env.local
+npm install
+npm run dev
 ```
 
-### Opsi B — Dashboard
-1. New Project → Upload / import
-2. Framework: **Next.js**
-3. Root directory: folder ini
-4. Add env `NEXT_PUBLIC_API_URL`
-5. Deploy
-
-## API yang dipakai
+## API endpoints used
 
 - `GET /api/health`
 - `GET /api/config`
@@ -40,13 +50,4 @@ vercel --prod
 - `GET /api/quote/buy?curve=&amount=`
 - `GET /api/quote/sell?curve=&amount=`
 
-API server dijalankan di VPS/Hermes (bukan Vercel).
-
-## Local dev
-
-```bash
-cp .env.example .env.local
-# edit NEXT_PUBLIC_API_URL
-npm install
-npm run dev
-```
+The API runs on your server/VPS, not on Vercel.

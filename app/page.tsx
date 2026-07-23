@@ -122,11 +122,11 @@ export default function HomePage() {
     setErr(null);
     setMsg(null);
     if (!cfg?.factory) {
-      setErr("Factory belum di-set di API (FACTORY_ADDRESS). Deploy contract dulu.");
+      setErr("Factory is not set on the API (FACTORY_ADDRESS). Deploy the contract first.");
       return;
     }
     if (!name.trim() || !symbol.trim()) {
-      setErr("Name & symbol wajib diisi.");
+      setErr("Name and symbol are required.");
       return;
     }
     setBusy(true);
@@ -199,8 +199,8 @@ export default function HomePage() {
 
       {apiDown && (
         <div className="notice">
-          API belum reachable di <code>{API_URL}</code>. Set <code>NEXT_PUBLIC_API_URL</code> di Vercel ke
-          URL server API kamu.
+          API is unreachable at <code>{API_URL}</code>. Set <code>NEXT_PUBLIC_API_URL</code> on Vercel
+          to your API server URL.
         </div>
       )}
 
@@ -210,8 +210,8 @@ export default function HomePage() {
             Launch memecoins on <span>Stable</span>
           </h2>
           <p>
-            Bonding curve → graduate ke DYOR V2. UI di Vercel, data & indexer di API server kamu.
-            Buat token, snipe early, pantau progress ke graduation.
+            Bonding curve → graduate to DYOR V2. Frontend on Vercel, data & indexer on your API server.
+            Create a token, snipe early, and track progress to graduation.
           </p>
           <div className="stats">
             <div className="stat">
@@ -294,7 +294,7 @@ export default function HomePage() {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="empty">Belum ada token. Launch yang pertama, atau cek koneksi API.</div>
+        <div className="empty">No tokens yet. Launch the first one, or check the API connection.</div>
       ) : (
         <div className="grid">
           {filtered.map((t) => (

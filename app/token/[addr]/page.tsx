@@ -181,7 +181,7 @@ export default function TokenPage() {
           <div className="brand-mark">◎</div>
           <div>
             <h1>{APP_NAME}</h1>
-            <p>Token detail</p>
+            <p>Token details</p>
           </div>
         </Link>
         <div className="nav-actions">
@@ -311,7 +311,7 @@ export default function TokenPage() {
             </div>
 
             {token.graduated && (
-              <div className="notice">Sudah graduate. Trading curve ditutup — pakai DYOR pool.</div>
+              <div className="notice">Already graduated. Curve trading is closed — use the DYOR pool.</div>
             )}
 
             <label>

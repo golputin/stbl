@@ -1,5 +1,8 @@
 export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Stable Launchpad";
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8787").replace(/\/$/, "");
+// Production API default (override with NEXT_PUBLIC_API_URL on Vercel if needed)
+export const API_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://104.245.34.139:8787"
+).replace(/\/$/, "");
 export const CHAIN_ID = Number(process.env.NEXT_PUBLIC_CHAIN_ID || 988);
 
 export const FACTORY_ABI = [
