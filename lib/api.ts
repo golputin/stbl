@@ -46,10 +46,14 @@ export type ApiToken = {
   graduated: boolean;
   pair: string | null;
   realQuoteFmt: string;
+  realTokenFmt?: string;
+  availableForPurchaseFmt?: string;
   progressBps: number;
   progressPct: number;
   graduationTargetFmt: string;
   lastPriceFmt: string;
+  /** DYOR-style human summary of remaining tokens + reserves / 20k target */
+  curveSummary?: string;
   links?: {
     explorerToken?: string;
     explorerCurve?: string;
@@ -69,8 +73,22 @@ export type ApiConfig = {
     graduationTargetFmt?: string;
     feeBps?: number;
     creationFeeFmt?: string;
+    virtualQuoteReservesFmt?: string;
+    virtualTokenReservesFmt?: string;
+    tokenTotalSupplyFmt?: string;
   };
 };
+
+/** Display label for Stable quote (UI copy). On-chain native is gUSDT family. */
+export function quoteLabel(cfg?: ApiConfig | null) {
+  return cfg?.nativeSymbol || "USDT0";
+}
+
+export function fmtNum(n: string | number | undefined, digits = 2) {
+  const v = Number(n || 0);
+  if (!Number.isFinite(v)) return "0";
+  return v.toLocaleString(undefined, { maximumFractionDigits: digits });
+}
 
 export async function apiGet<T>(path: string): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, { next: { revalidate: 0 }, cache: "no-store" });

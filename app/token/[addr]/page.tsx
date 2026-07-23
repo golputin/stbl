@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ethers } from "ethers";
 import {
-  API_URL,
   APP_NAME,
   ApiConfig,
   ApiToken,
@@ -14,6 +13,8 @@ import {
   ERC20_ABI,
   apiGet,
   avatarGradient,
+  fmtNum,
+  quoteLabel,
   shortAddr,
   timeAgo,
 } from "@/lib/api";
@@ -38,6 +39,8 @@ export default function TokenPage() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+
+  const qsym = quoteLabel(cfg);
 
   const load = useCallback(async () => {
     setErr(null);
@@ -114,12 +117,16 @@ export default function TokenPage() {
         const r = await apiGet<{ tokensOutFmt: string; feeFmt: string }>(
           `/api/quote/buy?curve=${token.curve}&amount=${amount}`
         );
-        setQuote(`≈ ${Number(r.tokensOutFmt).toLocaleString(undefined, { maximumFractionDigits: 4 })} ${token.symbol} (fee ${r.feeFmt} gUSDT)`);
+        setQuote(
+          `≈ ${Number(r.tokensOutFmt).toLocaleString(undefined, { maximumFractionDigits: 4 })} ${token.symbol} (fee ${r.feeFmt} ${qsym})`
+        );
       } else {
         const r = await apiGet<{ quoteOutFmt: string; feeFmt: string }>(
           `/api/quote/sell?curve=${token.curve}&amount=${amount}`
         );
-        setQuote(`≈ ${Number(r.quoteOutFmt).toLocaleString(undefined, { maximumFractionDigits: 6 })} gUSDT (fee ${r.feeFmt})`);
+        setQuote(
+          `≈ ${Number(r.quoteOutFmt).toLocaleString(undefined, { maximumFractionDigits: 6 })} ${qsym} (fee ${r.feeFmt})`
+        );
       }
     } catch {
       setQuote(null);
@@ -130,7 +137,7 @@ export default function TokenPage() {
     const t = setTimeout(refreshQuote, 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [amount, side, token?.curve]);
+  }, [amount, side, token?.curve, qsym]);
 
   async function trade() {
     if (!token) return;
@@ -174,6 +181,11 @@ export default function TokenPage() {
     }
   }
 
+  const available = token?.availableForPurchaseFmt || token?.realTokenFmt || "0";
+  const raised = Number(token?.realQuoteFmt || 0);
+  const target = Number(token?.graduationTargetFmt || 20000);
+  const remainingRaise = Math.max(0, target - raised);
+
   return (
     <div className="shell">
       <nav className="nav">
@@ -181,7 +193,7 @@ export default function TokenPage() {
           <div className="brand-mark">◎</div>
           <div>
             <h1>{APP_NAME}</h1>
-            <p>Token details</p>
+            <p>Bonding curve · target {fmtNum(target, 0)} {qsym}</p>
           </div>
         </Link>
         <div className="nav-actions">
@@ -216,20 +228,58 @@ export default function TokenPage() {
               </div>
             </div>
 
+            <div className="curve-banner">
+              {token.curveSummary ||
+                (token.graduated
+                  ? "Graduated. Liquidity seeded to DYOR V2."
+                  : `There are still ${fmtNum(available, 2)} ${token.symbol} available for purchase in the bonding curve. The bonding curve currently holds ${fmtNum(
+                      raised,
+                      2
+                    )} ${qsym} in reserves (target raise: ${fmtNum(target, 0)} ${qsym}).`)}
+            </div>
+
+            <div className="progress-block">
+              <div className="progress-head">
+                <span>Bonding curve progress</span>
+                <b>
+                  {fmtNum(raised, 2)} / {fmtNum(target, 0)} {qsym}
+                </b>
+              </div>
+              <div className="bar lg" title={`${token.progressPct}%`}>
+                <i style={{ width: `${Math.min(100, token.progressPct || 0)}%` }} />
+              </div>
+              <div className="progress-foot">
+                <span>{(token.progressPct || 0).toFixed(2)}% to graduate</span>
+                <span>
+                  {token.graduated ? "Ready for DYOR pool" : `${fmtNum(remainingRaise, 2)} ${qsym} left to 20k`}
+                </span>
+              </div>
+            </div>
+
             <div className="kv">
               <div className="box">
-                <div className="k">Raised</div>
+                <div className="k">Available on curve</div>
                 <div className="v">
-                  {Number(token.realQuoteFmt).toFixed(4)} / {Number(token.graduationTargetFmt).toFixed(0)} gUSDT
+                  {fmtNum(available, 2)} {token.symbol}
                 </div>
               </div>
               <div className="box">
-                <div className="k">Progress</div>
-                <div className="v">{token.progressPct?.toFixed(2)}%</div>
+                <div className="k">Reserves</div>
+                <div className="v">
+                  {fmtNum(raised, 2)} {qsym}
+                </div>
+              </div>
+              <div className="box">
+                <div className="k">Graduation target</div>
+                <div className="v">
+                  {fmtNum(target, 0)} {qsym}
+                </div>
               </div>
               <div className="box">
                 <div className="k">Price</div>
-                <div className="v">{Number(token.lastPriceFmt || 0).toPrecision(6)} gUSDT</div>
+                <div className="v">
+                  {Number(token.lastPriceFmt || 0).toPrecision(6)} {qsym}
+                </div>
               </div>
               <div className="box">
                 <div className="k">Your balance</div>
@@ -237,10 +287,10 @@ export default function TokenPage() {
                   {Number(bal).toLocaleString()} {token.symbol}
                 </div>
               </div>
-            </div>
-
-            <div className="bar" style={{ marginBottom: 14 }}>
-              <i style={{ width: `${Math.min(100, token.progressPct || 0)}%` }} />
+              <div className="box">
+                <div className="k">Status</div>
+                <div className="v">{token.graduated ? "Graduated → DYOR V2" : "Bonding curve"}</div>
+              </div>
             </div>
 
             <div className="kv">
@@ -265,7 +315,7 @@ export default function TokenPage() {
               <div className="box">
                 <div className="k">Pair</div>
                 <div className="v mono" style={{ fontSize: ".8rem" }}>
-                  {token.pair || "—"}
+                  {token.pair || "— (after 20k graduate)"}
                 </div>
               </div>
             </div>
@@ -311,11 +361,11 @@ export default function TokenPage() {
             </div>
 
             {token.graduated && (
-              <div className="notice">Already graduated. Curve trading is closed — use the DYOR pool.</div>
+              <div className="notice">Already graduated at 20,000 {qsym}. Curve trading is closed — use the DYOR pool.</div>
             )}
 
             <label>
-              {side === "buy" ? "Pay (gUSDT)" : `Sell (${token.symbol})`}
+              {side === "buy" ? `Pay (${qsym})` : `Sell (${token.symbol})`}
               <input
                 type="number"
                 min="0"
@@ -361,6 +411,7 @@ export default function TokenPage() {
             {err && <div className="err">{err}</div>}
 
             <p style={{ color: "var(--muted)", fontSize: ".78rem", marginTop: 14, lineHeight: 1.5 }}>
+              Bonding curve graduates at <b>20,000 {qsym}</b> raised → LP seeded to DYOR V2 (locked).
               Slippage default ~3%. API: <code>/api</code> (proxied)
             </p>
           </div>

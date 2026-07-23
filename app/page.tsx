@@ -12,6 +12,8 @@ import {
   FACTORY_ABI,
   apiGet,
   avatarGradient,
+  fmtNum,
+  quoteLabel,
   shortAddr,
   timeAgo,
 } from "@/lib/api";
@@ -76,6 +78,9 @@ export default function HomePage() {
       );
     });
   }, [tokens, filter, q]);
+
+  const qsym = quoteLabel(cfg);
+  const gradTarget = cfg?.factoryMeta?.graduationTargetFmt || "20000";
 
   async function ensureChain(provider: ethers.BrowserProvider) {
     const net = await provider.getNetwork();
@@ -210,8 +215,8 @@ export default function HomePage() {
             Launch memecoins on <span>Stable</span>
           </h2>
           <p>
-            Bonding curve → graduate to DYOR V2. Frontend on Vercel, data & indexer on your API server.
-            Create a token, snipe early, and track progress to graduation.
+            DYOR-style trenches: buy on the bonding curve, then auto-graduate to DYOR V2 when the curve
+            hits <b>20,000 {qsym}</b> raised. LP is locked forever.
           </p>
           <div className="stats">
             <div className="stat">
@@ -230,7 +235,7 @@ export default function HomePage() {
           <div style={{ marginTop: 14, color: "var(--muted)", fontSize: ".82rem" }}>
             Factory: <code className="mono">{cfg?.factory ? shortAddr(cfg.factory, 6) : "not set"}</code>
             {" · "}
-            Target: <b>{cfg?.factoryMeta?.graduationTargetFmt || "85"} gUSDT</b>
+            Target: <b>{fmtNum(gradTarget, 0)} {qsym}</b>
             {" · "}
             Fee: <b>{cfg?.factoryMeta?.feeBps != null ? cfg.factoryMeta.feeBps / 100 : 1}%</b>
           </div>
@@ -240,14 +245,14 @@ export default function HomePage() {
           <h3 style={{ margin: "0 0 12px" }}>Create token</h3>
           <label>
             Name
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Fefer" />
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Stapy" />
           </label>
           <label>
             Symbol
-            <input value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="FEFER" />
+            <input value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="STAPY" />
           </label>
           <label>
-            Initial buy (gUSDT)
+            Initial buy ({qsym})
             <input
               type="number"
               min="0"
@@ -313,7 +318,7 @@ export default function HomePage() {
               </div>
               <div className="meta-row">
                 <span>
-                  Raised <b>{Number(t.realQuoteFmt).toFixed(2)}</b> / {Number(t.graduationTargetFmt).toFixed(0)} gUSDT
+                  Raised <b>{fmtNum(t.realQuoteFmt, 2)}</b> / {fmtNum(t.graduationTargetFmt || gradTarget, 0)} {qsym}
                 </span>
                 <span>{timeAgo(t.createdAt)}</span>
               </div>
@@ -322,7 +327,9 @@ export default function HomePage() {
               </div>
               <div className="meta-row" style={{ marginTop: 10, marginBottom: 0 }}>
                 <span>
-                  Price <b>{Number(t.lastPriceFmt || 0).toPrecision(4)}</b>
+                  {t.graduated
+                    ? "Graduated → DYOR"
+                    : `${fmtNum(t.availableForPurchaseFmt || t.realTokenFmt || 0, 0)} left on curve`}
                 </span>
                 <span className="mono">{shortAddr(t.address)}</span>
               </div>
@@ -333,7 +340,7 @@ export default function HomePage() {
 
       <footer className="footer">
         <span>API: /api (proxied)</span>
-        <span>Graduate → DYOR V2 · LP locked</span>
+        <span>Graduate @ 20,000 {qsym} → DYOR V2 · LP locked</span>
       </footer>
     </div>
   );
