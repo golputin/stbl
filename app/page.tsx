@@ -45,6 +45,7 @@ export default function HomePage() {
   const [symbol, setSymbol] = useState("");
   const [initBuy, setInitBuy] = useState("0");
   const [apiDown, setApiDown] = useState(false);
+  const [activityOpen, setActivityOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -307,123 +308,112 @@ export default function HomePage() {
         </div>
       </div>
 
-      <div className="market-layout">
-        <div>
-          {filtered.length === 0 ? (
-            <div className="empty">No tokens yet. Launch the first one, or check the API connection.</div>
-          ) : (
-            <div className="grid">
-              {filtered.map((t) => (
-                <Link key={t.address} href={`/token/${t.address}`} className="token-card">
-                  <div className="token-top">
-                    <div className="avatar" style={{ background: avatarGradient(t.symbol) }}>
-                      {t.symbol.slice(0, 2).toUpperCase()}
-                    </div>
-                    <div>
-                      <h3>{t.name}</h3>
-                      <div className="sym">${t.symbol}</div>
-                    </div>
-                    <span className={`badge ${t.graduated ? "grad" : "live"}`}>
-                      {t.graduated ? "GRAD" : "LIVE"}
-                    </span>
-                  </div>
-                  <div className="meta-row">
-                    <span>
-                      Raised <b>{fmtNum(t.realQuoteFmt, 2)}</b> / {fmtNum(t.graduationTargetFmt || gradTarget, 0)} {qsym}
-                    </span>
-                    <span>{timeAgo(t.createdAt)}</span>
-                  </div>
-                  <div className="bar" title={`${t.progressPct}%`}>
-                    <i style={{ width: `${Math.min(100, t.progressPct || 0)}%` }} />
-                  </div>
-                  <div className="meta-row" style={{ marginTop: 10, marginBottom: 0 }}>
-                    <span>
-                      {t.graduated
-                        ? "Graduated → DYOR"
-                        : `${fmtNum(t.availableForPurchaseFmt || t.realTokenFmt || 0, 0)} left on curve`}
-                    </span>
-                    <span className="mono">{shortAddr(t.address)}</span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
+      {filtered.length === 0 ? (
+        <div className="empty">No tokens yet. Launch the first one, or check the API connection.</div>
+      ) : (
+        <div className="grid">
+          {filtered.map((t) => (
+            <Link key={t.address} href={`/token/${t.address}`} className="token-card">
+              <div className="token-top">
+                <div className="avatar" style={{ background: avatarGradient(t.symbol) }}>
+                  {t.symbol.slice(0, 2).toUpperCase()}
+                </div>
+                <div>
+                  <h3>{t.name}</h3>
+                  <div className="sym">${t.symbol}</div>
+                </div>
+                <span className={`badge ${t.graduated ? "grad" : "live"}`}>
+                  {t.graduated ? "GRAD" : "LIVE"}
+                </span>
+              </div>
+              <div className="meta-row">
+                <span>
+                  Raised <b>{fmtNum(t.realQuoteFmt, 2)}</b> / {fmtNum(t.graduationTargetFmt || gradTarget, 0)} {qsym}
+                </span>
+                <span>{timeAgo(t.createdAt)}</span>
+              </div>
+              <div className="bar" title={`${t.progressPct}%`}>
+                <i style={{ width: `${Math.min(100, t.progressPct || 0)}%` }} />
+              </div>
+              <div className="meta-row" style={{ marginTop: 10, marginBottom: 0 }}>
+                <span>
+                  {t.graduated
+                    ? "Graduated → DYOR"
+                    : `${fmtNum(t.availableForPurchaseFmt || t.realTokenFmt || 0, 0)} left on curve`}
+                </span>
+                <span className="mono">{shortAddr(t.address)}</span>
+              </div>
+            </Link>
+          ))}
         </div>
+      )}
 
-        <aside className="panel activity-panel">
-          <div className="activity-head">
-            <h3>
-              <span className="pulse" />
-              Live activity
-            </h3>
-            <span className="activity-meta">market tape · 8s</span>
-          </div>
-
-          <div className="activity-stats">
-            <div className="box">
-              <div className="k">24h volume</div>
-              <div className="v">
-                {fmtNum(market?.volume24hFmt || market?.volume24h || 0, 2)} {qsym}
+      {/* Compact live activity — corner dock, does not steal layout width */}
+      <div className={`live-dock ${activityOpen ? "open" : ""}`}>
+        {!activityOpen ? (
+          <button className="live-fab" onClick={() => setActivityOpen(true)} title="Open live activity">
+            <span className="pulse" />
+            Live
+            <span className="live-fab-count">{activity.length || market?.trades24h || 0}</span>
+          </button>
+        ) : (
+          <div className="live-pop panel">
+            <div className="activity-head">
+              <h3>
+                <span className="pulse" />
+                Live activity
+              </h3>
+              <button className="btn sm ghost" onClick={() => setActivityOpen(false)} aria-label="Close">
+                ✕
+              </button>
+            </div>
+            <div className="live-mini-stats">
+              <span>
+                Vol <b>{fmtNum(market?.volume24hFmt || market?.volume24h || 0, 1)}</b>
+              </span>
+              <span>
+                Tx <b>{market?.trades24h ?? "—"}</b>
+              </span>
+              <span>
+                B/S <b>{market?.buy24h ?? 0}/{market?.sell24h ?? 0}</b>
+              </span>
+            </div>
+            {activity.length === 0 ? (
+              <div className="empty" style={{ padding: 12, fontSize: ".8rem" }}>
+                No activity yet.
               </div>
-            </div>
-            <div className="box">
-              <div className="k">24h trades</div>
-              <div className="v">{market?.trades24h ?? "—"}</div>
-            </div>
-            <div className="box">
-              <div className="k">Buys / Sells</div>
-              <div className="v">
-                {market?.buy24h ?? 0} / {market?.sell24h ?? 0}
+            ) : (
+              <div className="activity-list compact">
+                {activity.slice(0, 12).map((a) => {
+                  const kind = (a.kind || "").toLowerCase();
+                  const href = a.token ? `/token/${a.token}` : "#";
+                  const title =
+                    kind === "launch"
+                      ? `$${a.symbol} launch`
+                      : kind === "graduate"
+                        ? `$${a.symbol} grad`
+                        : `$${a.symbol}`;
+                  const amt =
+                    kind === "buy" || kind === "sell" || kind === "graduate"
+                      ? `${kind === "sell" ? "−" : "+"}${fmtNum(a.quoteAmountFmt, 2)}`
+                      : "new";
+                  return (
+                    <Link key={`${a.id}-${a.ts}`} href={href} className="activity-row compact">
+                      <span className={`kind ${kind}`}>{activityLabel(kind)}</span>
+                      <div className="main">
+                        <div className="title">{title}</div>
+                        <div className="sub">{timeAgo(a.ts)}</div>
+                      </div>
+                      <div className="right">
+                        <div className={`amt ${kind === "sell" ? "sell" : kind === "buy" ? "buy" : ""}`}>{amt}</div>
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
-            </div>
-            <div className="box">
-              <div className="k">Launches 24h</div>
-              <div className="v">{market?.launches24h ?? stats?.launched24h ?? "—"}</div>
-            </div>
+            )}
           </div>
-
-          {activity.length === 0 ? (
-            <div className="empty" style={{ padding: 20 }}>
-              No market activity yet.
-            </div>
-          ) : (
-            <div className="activity-list">
-              {activity.map((a) => {
-                const kind = (a.kind || "").toLowerCase();
-                const href = a.token ? `/token/${a.token}` : "#";
-                const title =
-                  kind === "launch"
-                    ? `Launched $${a.symbol || "?"}`
-                    : kind === "graduate"
-                      ? `Graduated $${a.symbol || "?"} → DYOR`
-                      : `$${a.symbol || "?"} ${kind}`;
-                const detail =
-                  kind === "launch"
-                    ? `by ${shortAddr(a.trader)} · curve`
-                    : kind === "graduate"
-                      ? `seeded LP · target 20k ${qsym}`
-                      : `${fmtNum(a.tokenAmountFmt, 0)} tokens · ${a.venue || "curve"} · ${shortAddr(a.trader)}`;
-                const amt =
-                  kind === "buy" || kind === "sell" || kind === "graduate"
-                    ? `${kind === "sell" ? "−" : "+"}${fmtNum(a.quoteAmountFmt, 2)} ${qsym}`
-                    : "new";
-                return (
-                  <Link key={`${a.id}-${a.ts}`} href={href} className="activity-row">
-                    <span className={`kind ${kind}`}>{activityLabel(kind)}</span>
-                    <div className="main">
-                      <div className="title">{title}</div>
-                      <div className="sub">{detail}</div>
-                    </div>
-                    <div className="right">
-                      <div className={`amt ${kind === "sell" ? "sell" : kind === "buy" ? "buy" : ""}`}>{amt}</div>
-                      <div className="time">{timeAgo(a.ts)}</div>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </aside>
+        )}
       </div>
 
       <footer className="footer">

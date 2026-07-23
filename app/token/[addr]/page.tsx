@@ -351,43 +351,41 @@ export default function TokenPage() {
               <div className="activity-head">
                 <h3>
                   <span className="pulse" />
-                  Token activity
+                  Recent trades
                 </h3>
-                <span className="activity-meta">live · 8s</span>
+                <span className="activity-meta">{activity.length}</span>
               </div>
               {activity.length === 0 ? (
-                <div className="empty" style={{ padding: 16 }}>
+                <div className="empty" style={{ padding: 12, fontSize: ".8rem" }}>
                   No trades yet for this token.
                 </div>
               ) : (
-                <div className="activity-list" style={{ maxHeight: 320 }}>
-                  {activity.map((a) => {
+                <div className="activity-list compact">
+                  {activity.slice(0, 8).map((a) => {
                     const kind = (a.kind || a.side || "").toLowerCase();
                     const amt =
                       kind === "buy" || kind === "sell" || kind === "graduate"
-                        ? `${kind === "sell" ? "−" : "+"}${fmtNum(a.quoteAmountFmt, 2)} ${qsym}`
+                        ? `${kind === "sell" ? "−" : "+"}${fmtNum(a.quoteAmountFmt, 2)}`
                         : kind === "launch"
-                          ? "launch"
+                          ? "new"
                           : "—";
                     return (
-                      <div key={`${a.id}-${a.ts}`} className="activity-row">
+                      <div key={`${a.id}-${a.ts}`} className="activity-row compact">
                         <span className={`kind ${kind}`}>{activityLabel(kind)}</span>
                         <div className="main">
                           <div className="title">
                             {kind === "launch"
-                              ? "Token launched"
+                              ? "Launched"
                               : kind === "graduate"
-                                ? "Graduated to DYOR"
+                                ? "Graduated"
                                 : `${fmtNum(a.tokenAmountFmt, 0)} ${token.symbol}`}
                           </div>
                           <div className="sub">
-                            {shortAddr(a.trader)} · {a.venue || "curve"}
-                            {a.txHash ? ` · ${shortAddr(a.txHash, 3)}` : ""}
+                            {shortAddr(a.trader)} · {timeAgo(a.ts)}
                           </div>
                         </div>
                         <div className="right">
                           <div className={`amt ${kind === "sell" ? "sell" : kind === "buy" ? "buy" : ""}`}>{amt}</div>
-                          <div className="time">{timeAgo(a.ts)}</div>
                         </div>
                       </div>
                     );
