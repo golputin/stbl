@@ -61,6 +61,41 @@ export type ApiToken = {
   };
 };
 
+export type ApiActivity = {
+  id: number;
+  kind: "buy" | "sell" | "launch" | "graduate" | string;
+  side?: string;
+  token?: string | null;
+  curve?: string | null;
+  symbol?: string | null;
+  name?: string | null;
+  trader?: string | null;
+  quoteAmountFmt: string;
+  tokenAmountFmt: string;
+  feeFmt?: string;
+  priceFmt?: string;
+  venue?: string;
+  txHash?: string | null;
+  blockNumber?: number | null;
+  ts: number;
+  explorerTx?: string | null;
+  explorerToken?: string | null;
+};
+
+export type ApiMarket = {
+  tokens: number;
+  graduated: number;
+  launches24h: number;
+  trades24h: number;
+  buy24h: number;
+  sell24h: number;
+  volume24h: number;
+  volume24hFmt: string;
+  graduationTarget: string;
+  quoteSymbol: string;
+  updatedAt: number;
+};
+
 export type ApiConfig = {
   chainId: number;
   rpcUrl: string;
@@ -88,6 +123,21 @@ export function fmtNum(n: string | number | undefined, digits = 2) {
   const v = Number(n || 0);
   if (!Number.isFinite(v)) return "0";
   return v.toLocaleString(undefined, { maximumFractionDigits: digits });
+}
+
+export function activityLabel(kind: string) {
+  switch (kind) {
+    case "buy":
+      return "BUY";
+    case "sell":
+      return "SELL";
+    case "launch":
+      return "LAUNCH";
+    case "graduate":
+      return "GRAD";
+    default:
+      return kind.toUpperCase();
+  }
 }
 
 export async function apiGet<T>(path: string): Promise<T> {

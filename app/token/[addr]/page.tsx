@@ -6,11 +6,13 @@ import { useCallback, useEffect, useState } from "react";
 import { ethers } from "ethers";
 import {
   APP_NAME,
+  ApiActivity,
   ApiConfig,
   ApiToken,
   CHAIN_ID,
   CURVE_ABI,
   ERC20_ABI,
+  activityLabel,
   apiGet,
   avatarGradient,
   fmtNum,
@@ -31,6 +33,7 @@ export default function TokenPage() {
 
   const [cfg, setCfg] = useState<ApiConfig | null>(null);
   const [token, setToken] = useState<ApiToken | null>(null);
+  const [activity, setActivity] = useState<ApiActivity[]>([]);
   const [account, setAccount] = useState<string | null>(null);
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [amount, setAmount] = useState("1");
@@ -47,10 +50,11 @@ export default function TokenPage() {
     try {
       const [c, t] = await Promise.all([
         apiGet<ApiConfig>("/api/config"),
-        apiGet<{ token: ApiToken }>(`/api/token/${addr}`),
+        apiGet<{ token: ApiToken; activity?: ApiActivity[]; trades?: ApiActivity[] }>(`/api/token/${addr}`),
       ]);
       setCfg(c);
       setToken(t.token);
+      setActivity(t.activity || t.trades || []);
     } catch (e: any) {
       setErr(e.message || String(e));
     }
@@ -58,7 +62,7 @@ export default function TokenPage() {
 
   useEffect(() => {
     load();
-    const id = setInterval(load, 10000);
+    const id = setInterval(load, 8000);
     return () => clearInterval(id);
   }, [load]);
 
@@ -340,6 +344,55 @@ export default function TokenPage() {
                 >
                   Trade on DYOR
                 </a>
+              )}
+            </div>
+
+            <div className="token-activity">
+              <div className="activity-head">
+                <h3>
+                  <span className="pulse" />
+                  Token activity
+                </h3>
+                <span className="activity-meta">live · 8s</span>
+              </div>
+              {activity.length === 0 ? (
+                <div className="empty" style={{ padding: 16 }}>
+                  No trades yet for this token.
+                </div>
+              ) : (
+                <div className="activity-list" style={{ maxHeight: 320 }}>
+                  {activity.map((a) => {
+                    const kind = (a.kind || a.side || "").toLowerCase();
+                    const amt =
+                      kind === "buy" || kind === "sell" || kind === "graduate"
+                        ? `${kind === "sell" ? "−" : "+"}${fmtNum(a.quoteAmountFmt, 2)} ${qsym}`
+                        : kind === "launch"
+                          ? "launch"
+                          : "—";
+                    return (
+                      <div key={`${a.id}-${a.ts}`} className="activity-row">
+                        <span className={`kind ${kind}`}>{activityLabel(kind)}</span>
+                        <div className="main">
+                          <div className="title">
+                            {kind === "launch"
+                              ? "Token launched"
+                              : kind === "graduate"
+                                ? "Graduated to DYOR"
+                                : `${fmtNum(a.tokenAmountFmt, 0)} ${token.symbol}`}
+                          </div>
+                          <div className="sub">
+                            {shortAddr(a.trader)} · {a.venue || "curve"}
+                            {a.txHash ? ` · ${shortAddr(a.txHash, 3)}` : ""}
+                          </div>
+                        </div>
+                        <div className="right">
+                          <div className={`amt ${kind === "sell" ? "sell" : kind === "buy" ? "buy" : ""}`}>{amt}</div>
+                          <div className="time">{timeAgo(a.ts)}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
             </div>
           </div>
